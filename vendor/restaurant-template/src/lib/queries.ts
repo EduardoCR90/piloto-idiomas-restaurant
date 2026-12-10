@@ -1,5 +1,6 @@
 // Una instantánea coherente: solo documentos publicados, resueltos en build.
 export const restaurantQuery = `{
+ "analyticsEndpoint": *[_id=="restaurant-analytics" && _type=="restaurantAnalytics" && enabled==true][0].endpoint,
  "analyticsId": *[_id=="restaurant-analytics" && _type=="restaurantAnalytics" && enabled==true][0].measurementId,
  "enabledLanguages": coalesce(*[_id == "restaurant-localization" && _type=="restaurantLocalization"][0].enabledLanguages,[]),
  "galleryTranslations": *[_id=="restaurant-gallery"][0].translations,

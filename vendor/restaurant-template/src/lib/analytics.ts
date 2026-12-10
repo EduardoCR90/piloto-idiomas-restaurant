@@ -29,3 +29,12 @@ export function contactEvent(href: string, origin: string) {
     (["google.com", "www.google.com"].includes(target.hostname) && target.pathname.startsWith("/maps/")) ||
     (target.hostname === "goo.gl" && target.pathname.startsWith("/maps/"))) return analyticsEvents.directions;
 }
+
+export function validAnalyticsEndpoint(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && /^[a-z0-9]+\.supabase\.co$/.test(url.hostname) &&
+      url.pathname === "/functions/v1/analytics-collect" && !url.search && !url.hash &&
+      !url.port && !url.username && !url.password;
+  } catch { return false; }
+}

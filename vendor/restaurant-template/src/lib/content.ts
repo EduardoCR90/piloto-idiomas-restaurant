@@ -1,4 +1,4 @@
-import { measurementIdPattern } from "./analytics";
+import { measurementIdPattern, validAnalyticsEndpoint } from "./analytics";
 import {
   contentSchema,
   type Content,
@@ -139,6 +139,7 @@ export function createContentLoader(options: {
       ),
       presentation: config.assets,
       tenantKey: config.restaurantKey,
+      analyticsEndpoint: result.source === "sanity" && typeof record(raw).analyticsEndpoint === "string" && validAnalyticsEndpoint(record(raw).analyticsEndpoint as string) ? record(raw).analyticsEndpoint as string : undefined,
       analyticsId: result.source === "sanity" && typeof record(raw).analyticsId === "string" &&
         measurementIdPattern.test(record(raw).analyticsId as string)
         ? record(raw).analyticsId as string : undefined,
