@@ -1,0 +1,24 @@
+{
+  "configuration_hash": "db996bdeccef0b66986de61e9fd73845e2388773b046ac4e7eecc958ea7e3550",
+  "deployment": {
+    "provisioning_endpoint": "https://wanrzgumoamryuybmopa.supabase.co/functions/v1/astro-provisioning",
+    "publication_endpoint": "https://wanrzgumoamryuybmopa.supabase.co/functions/v1/publications"
+  },
+  "format": 1,
+  "repository": "EduardoCR90/piloto-idiomas-restaurant",
+  "request_id": "5476f034-7520-4626-8623-c0271a8a090e",
+  "sanity": {
+    "dataset": "production",
+    "project_id": "83d05r20"
+  },
+  "specification_hash": "545e0d45f3d373d513fb57e0c327973830f5e1407ff52fcda00953796b0190b7",
+  "template": {
+    "configuration_contract": 1,
+    "content_contract": "salitre-v1",
+    "distribution_hash": "fe362bc98667b7b2c9e2bc0cd00dfc0f31373579283401200248c584e2d9cca6",
+    "source_commit": "35a161f8e63ec74967ddb2a43aae8661e5c757e1",
+    "template_key": "restaurant-editorial",
+    "version": "0.7.1",
+    "visual_contract": 2
+  }
+}
