@@ -47,4 +47,4 @@ export const contentSchema = z.object({
 export type Content = z.infer<typeof contentSchema> & { locale?: import('./localization').Language };
 export type EditorialImage = z.infer<typeof imageSchema>;
 export type Dish = z.infer<typeof dishSchema>;
-export type ContentResult = { localizations?: Partial<Record<import('./localization').AdditionalLanguage,ContentResult>>; alternateRoutes?: Record<string,string>; tenantKey?:string; presentation?: import('../lib/config').PresentationAssets; content: Content; source: 'demo' | 'sanity'; warning?: string; cmsStatus?: 'disabled' | 'empty' | 'partial' | 'published' | 'error' };
+export type ContentResult = { analyticsId?: string; localizations?: Partial<Record<import('./localization').AdditionalLanguage,ContentResult>>; alternateRoutes?: Record<string,string>; tenantKey?:string; presentation?: import('../lib/config').PresentationAssets; content: Content; source: 'demo' | 'sanity'; warning?: string; cmsStatus?: 'disabled' | 'empty' | 'partial' | 'published' | 'error' };

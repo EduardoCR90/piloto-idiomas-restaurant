@@ -1,8 +1,9 @@
 // Una instantánea coherente: solo documentos publicados, resueltos en build.
 export const restaurantQuery = `{
+ "analyticsId": *[_id=="restaurant-analytics" && _type=="restaurantAnalytics" && enabled==true][0].measurementId,
  "enabledLanguages": coalesce(*[_id == "restaurant-localization" && _type=="restaurantLocalization"][0].enabledLanguages,[]),
  "galleryTranslations": *[_id=="restaurant-gallery"][0].translations,
- "publicationRevisions": *[_type in ["settings","page","category","dish","story","gallery","legal","post","blogConfiguration","restaurantLocalization"]]{_id,_rev},
+ "publicationRevisions": *[_type in ["settings","page","category","dish","story","gallery","legal","post","blogConfiguration","restaurantLocalization","restaurantAnalytics"]]{_id,_rev},
  "publishedDocumentCount": count(*[_type in ["settings", "page", "category", "dish", "story", "gallery", "legal", "post", "blogConfiguration","restaurantLocalization"]]),
  "blogEnabled": coalesce(*[_id == "restaurant-blog" && _type == "blogConfiguration"][0].enabled,false),
  "posts": select(*[_id == "restaurant-blog" && _type == "blogConfiguration"][0].enabled == true =>

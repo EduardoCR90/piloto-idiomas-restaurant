@@ -21,5 +21,5 @@ const blog = data.content.blogEnabled && !data.content.pages.some(original=>orig
 const Template=Object.hasOwn(templates,page.slug)?templates[page.slug as keyof typeof templates]:undefined;
 ---
 <BaseLayout data={data} slug={page.slug}>
-{blog ? <BlogPage data={data} slug={page.slug}/> : legalSlug && data.content.legal ? <LegalPage slug={legalSlug} legal={data.content.legal}/> : page.blocks?.length||!Template?<><PageIntro {...page}/><BlockRenderer blocks={page.blocks||[]} content={data.content}/></>:<Template data={data}/>}
+{blog ? <BlogPage data={data} slug={page.slug}/> : legalSlug && data.content.legal ? <LegalPage analytics={!!data.analyticsId} slug={legalSlug} legal={data.content.legal}/> : page.blocks?.length||!Template?<><PageIntro {...page}/><BlockRenderer blocks={page.blocks||[]} content={data.content}/></>:<Template data={data}/>}
 </BaseLayout>

@@ -2,8 +2,8 @@
 import {uiCopy,dictionary} from "../lib/i18n";
 import type {Language} from "../types/localization";
 import {legalRoutes,type LegalSettings,type LegalSlug} from "../types/legal";
-import {optionalServices, consentRetentionMonths} from "../lib/consent";
-interface Props { slug:LegalSlug; legal:LegalSettings; }
+import {consentRetentionMonths} from "../lib/consent";
+interface Props { analytics?: boolean; slug:LegalSlug; legal:LegalSettings; }
 const {slug,legal}=Astro.props;
 const labels=uiCopy((Astro.locals as {locale?:Language}).locale);
 const {field}=legalRoutes[slug];
@@ -21,7 +21,7 @@ const paragraphs=(legal[field]||"").split(/\n\s*\n/).filter(Boolean);
   </dl>}
   {slug==="privacidad" && <p><strong>{labels.controller}</strong> {legal.controller} · <a href={`mailto:${legal.email}`}>{legal.email}</a></p>}
   {paragraphs.map(paragraph=><p>{paragraph}</p>)}
-  {slug==="cookies" && optionalServices.length>0 && <p>Las preferencias se guardan en este navegador durante un máximo de {consentRetentionMonths} meses. Puedes cambiarlas desde el pie de página.</p>}
+  {slug==="cookies" && Astro.props.analytics && <p>Las preferencias se guardan en este navegador durante un máximo de {consentRetentionMonths} meses. Puedes cambiarlas desde el pie de página. Google Analytics 4 solo se activa si aceptas. Las cookies _ga y _ga_* permiten medir visitas e interacciones. Al retirar tu permiso se detiene la medición y se borran las cookies de analítica accesibles desde esta web.</p>}
   {(slug==="cookies" || slug==="privacidad") && !!legal.services?.length && <section>
     <h2>{labels.thirdParty}</h2>
     <ul>{legal.services.map(service=><li><strong>{service.provider}</strong> · {service.purpose}
