@@ -27,12 +27,12 @@ const locale=data.content.locale ?? 'es';
 const copy=dictionary(locale);
 const alternatives=Object.entries(data.alternateRoutes ?? {}) as [Language,string][];
 const localized = alternatives.length>1;
-const analyticsId = data.analyticsId;
+const analyticsId = data.analyticsEndpoint ? data.analyticsId : undefined;
 const analyticsRoute = analyticsId ? await analyticsPage(slug) : undefined;
 
 ---
 <!doctype html>
-<html lang={locale} data-analytics-id={analyticsId} data-analytics-page={analyticsRoute} data-analytics-base={analyticsId ? import.meta.env.BASE_URL.replace(/\/$/,'') : undefined} style={themeVariables(settings.theme)} data-theme={settings.theme.name} data-preset={settings.theme.preset} data-button={settings.theme.button} data-cards={settings.theme.cards} transition:animate="none">
+<html lang={locale} data-analytics-id={analyticsId} data-analytics-page={analyticsRoute} data-analytics-endpoint={analyticsId ? data.analyticsEndpoint : undefined} style={themeVariables(settings.theme)} data-theme={settings.theme.name} data-preset={settings.theme.preset} data-button={settings.theme.button} data-cards={settings.theme.cards} transition:animate="none">
 <head>
  <!-- Codificación y viewport primero; metadatos esenciales antes de recursos y scripts. -->
  <meta charset="UTF-8"/>

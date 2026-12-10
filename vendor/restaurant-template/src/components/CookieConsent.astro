@@ -4,13 +4,23 @@ import type {Language} from "../types/localization";
 
 interface Props { tenant: string; }
 const {tenant}=Astro.props;
-const labels=uiCopy((Astro.locals as {locale?:Language}).locale);
+const locale=(Astro.locals as {locale?:Language}).locale ?? "es";
+const labels=uiCopy(locale);
+const explanation={
+  es:"Si aceptas, mediremos visitas y acciones como abrir la carta. Guardaremos un identificador de analítica en este navegador. Puedes retirarlo desde el pie de página.",
+  en:"If you accept, we measure visits and actions such as opening the menu. We store an analytics identifier in this browser. You can withdraw consent in the footer.",
+  de:"Mit Ihrer Einwilligung messen wir Besuche und Aktionen wie das Öffnen der Karte. Ein Analysekennzeichen wird im Browser gespeichert. Sie können Ihre Einwilligung in der Fußzeile widerrufen.",
+  fr:"Si vous acceptez, nous mesurons les visites et les actions, comme l’ouverture du menu. Un identifiant de mesure est enregistré dans ce navigateur. Vous pouvez retirer votre accord dans le pied de page.",
+  it:"Con il consenso misuriamo visite e azioni, come l’apertura del menù. Un identificatore è salvato nel browser. Puoi revocare il consenso nel piè di pagina.",
+  pt:"Se aceitar, medimos visitas e ações, como abrir a ementa. Guardamos um identificador de análise no navegador. Pode retirar o consentimento no rodapé.",
+}[locale];
 ---
 <div data-cookie-consent={tenant}>
   <dialog aria-labelledby="cookie-title">
     <form>
       <h2 id="cookie-title">{labels.cookieTitle}</h2>
       <p>{labels.cookieIntro}</p>
+      <p>{explanation}</p>
       <fieldset>
         <legend>{labels.purposes}</legend>
         <label><input type="checkbox" checked disabled /> Necesarias</label>
@@ -39,7 +49,7 @@ const labels=uiCopy((Astro.locals as {locale?:Language}).locale);
     const dialog=host.querySelector("dialog")!;
     const form=dialog.querySelector("form")!;
     const key=`restaurant-consent:${location.host}:${host.dataset.cookieConsent}`;
-    const version="ga4-basic:" + document.documentElement.dataset.analyticsId;
+    const version="ga4-private:" + document.documentElement.dataset.analyticsId;
     let storage: Storage | undefined;
     try { storage=window.localStorage; } catch { /* Do not load optional services. */ }
     const saved=storage ? readConsent(storage,key,version,Date.now()) : null;

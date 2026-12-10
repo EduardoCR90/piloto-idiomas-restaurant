@@ -1,20 +1,17 @@
-import { analyticsEvents, contactEvent, measurementIdPattern } from "./analytics";
+import { analyticsEvents, contactEvent, measurementIdPattern, validAnalyticsEndpoint } from "./analytics";
 
-type GoogleWindow = Window & { dataLayer?: unknown[] } & Record<`ga-disable-${string}`, boolean | undefined>;
-const browser = window as unknown as GoogleWindow;
-let active: string | undefined;
-let initialized: string | undefined;
-let script: HTMLScriptElement | undefined;
+const storageKey = "restaurant-analytics-session";
+let active = false;
 let lastPage = "";
 let lastLanguage = "";
+let session: Session | undefined;
+type Channel = "organic" | "social" | "direct" | "referral";
+type Session = { client: string; id: number; last: number; channel: Channel };
 
-function google(..._arguments: unknown[]) {
-  (browser.dataLayer ??= []).push(arguments);
-}
 function removeAnalyticsCookies() {
   const paths = new Set(["/", ...location.pathname.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/") + "/")]);
-  const hostParts = location.hostname.split(".");
-  const domains = ["", ...hostParts.map((_, i) => hostParts.slice(i).join(".")).filter(host => host.includes("."))];
+  const parts = location.hostname.split(".");
+  const domains = ["", ...parts.map((_, i) => parts.slice(i).join(".")).filter(host => host.includes("."))];
   for (const entry of document.cookie.split(";")) {
     const name=entry.trim().split("=")[0];
     if (!/^_ga(?:_[A-Za-z0-9]+)?$/.test(name)) continue;
@@ -23,96 +20,92 @@ function removeAnalyticsCookies() {
         document.cookie = `${name}=; Max-Age=0; Path=${path}${domain ? "; Domain=" + domain : ""}; SameSite=Lax`;
   }
 }
+function source(): Channel {
+  let hostname = "";
+  try {
+    const referrer = new URL(document.referrer);
+    if (referrer.origin !== location.origin) hostname = referrer.hostname.toLowerCase();
+  } catch { /* No external referrer. */ }
+  if (!hostname) return "direct";
+  if (/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|search\.yahoo\.com)$/.test(hostname)) return "organic";
+  if (/(^|\.)(instagram\.com|facebook\.com|tiktok\.com|linkedin\.com|pinterest\.com|youtube\.com|x\.com|twitter\.com)$/.test(hostname)) return "social";
+  return "referral";
+}
+function getSession(site: string) {
+  const key = storageKey + ":" + site;
+  if (!session) {
+    try {
+      const loaded = JSON.parse(localStorage.getItem(key) ?? "null");
+      if (loaded && /^\d{1,10}\.\d{1,10}$/.test(loaded.client) && Number.isSafeInteger(loaded.id) &&
+        Number.isSafeInteger(loaded.last) && ["organic","social","direct","referral"].includes(loaded.channel))
+        session = loaded;
+    } catch { /* Consent remains usable without local storage. */ }
+  }
+  const now = Date.now();
+  if (!session || session.last > now || now-session.last > 30 * 60_000)
+    session = { client: session?.client ?? [...crypto.getRandomValues(new Uint32Array(2))].join("."), id: Math.floor(now/1000), last: now, channel: source() };
+  session.last = now;
+  try { localStorage.setItem(key,JSON.stringify(session)); } catch { /* In-memory session. */ }
+  return session;
+}
 function fields() {
-  const { analyticsPage, analyticsBase } = document.documentElement.dataset;
-  if (!analyticsPage || !/^(?:[a-z-]+|(?:pagina|articulo)\/[a-f0-9]{16})$/.test(analyticsPage)) return;
+  const { analyticsPage: page, analyticsId: site, analyticsEndpoint: endpoint } = document.documentElement.dataset;
+  if (!page || !site || !measurementIdPattern.test(site) || !endpoint || !validAnalyticsEndpoint(endpoint)) return;
+  if (!/^(inicio|carta|restaurante|reservas|blog|aviso-legal|privacidad|cookies|(?:pagina|articulo)\/[a-f0-9]{16})$/.test(page)) return;
   const language = document.documentElement.lang;
   if (!/^[a-z]{2}(?:-[a-z]{2})?$/.test(language)) return;
-  const origin = location.origin;
-  const base = analyticsBase && /^\/[a-z0-9-]+$/i.test(analyticsBase) ? analyticsBase : "";
-  let referrer = "";
-  try {
-    const previous = new URL(document.referrer);
-    if (previous.origin !== origin && ["http:", "https:"].includes(previous.protocol)) referrer = previous.origin + "/";
-  } catch { /* No referrer. */ }
-  return {
-    content_language: language,
-    content_page: analyticsPage,
-    page_location: origin + base + "/" + (language === "es" ? "" : language + "/") + analyticsPage + "/",
-    page_referrer: referrer,
-    page_title: analyticsPage,
-  };
+  return { page, site, endpoint, language };
 }
-function send(event: string, context: NonNullable<ReturnType<typeof fields>>) {
-  if (active) google("event", event, { ...context, send_to: active });
+function send(events: string[], context: NonNullable<ReturnType<typeof fields>>) {
+  if (!active) return;
+  const { page, site, endpoint, language } = context;
+  const current = getSession(site);
+  const agent = navigator.userAgent;
+  const device = /iPad|Tablet|Android(?!.*Mobile)/i.test(agent) ? "tablet" :
+    /Mobile|iPhone|Android/i.test(agent) ? "mobile" : "desktop";
+  void fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    keepalive: true,
+    body: JSON.stringify({ site, page, language, events, client: current.client, session: current.id, channel: current.channel, device }),
+  }).catch(() => undefined);
 }
 function pageView() {
   if (!active) return;
   const context = fields();
-  if (!context || context.page_location === lastPage) return;
-  if (lastLanguage && lastLanguage !== context.content_language) send(analyticsEvents.language, context);
-  lastLanguage = context.content_language;
-  lastPage = context.page_location;
-  google("set", context);
-  send("page_view", context);
-  if (context.content_page === "carta") send(analyticsEvents.menu, context);
+  if (!context) return;
+  const page = context.language + ":" + context.page;
+  if (page === lastPage) return;
+  const events = ["page_view"];
+  if (lastLanguage && lastLanguage !== context.language) events.push(analyticsEvents.language);
+  if (context.page === "carta") events.push(analyticsEvents.menu);
+  lastLanguage = context.language;
+  lastPage = page;
+  send(events,context);
 }
 
 export function applyAnalytics(consented: boolean) {
-  const id = document.documentElement.dataset.analyticsId;
-  if (!id || !measurementIdPattern.test(id)) return;
-  if (!consented) {
-    browser[`ga-disable-${id}`] = true;
-    active = undefined;
-    lastPage = "";
-    lastLanguage = "";
-    if (initialized === id && script && !script.dataset.loaded) {
-      script.remove();
-      script = undefined;
-      // Drop calls queued for a library that never finished loading.
-      if (browser.dataLayer) browser.dataLayer.length = 0;
-      initialized = undefined;
+  active = consented && !!fields();
+  if (!active) {
+    const site = document.documentElement.dataset.analyticsId;
+    if (site) {
+      try { localStorage.removeItem(storageKey + ":" + site); } catch { /* No stored identity. */ }
     }
     removeAnalyticsCookies();
-    return;
-  }
-  browser[`ga-disable-${id}`] = false;
-  active = id;
-  if (initialized !== id) {
-    const context = fields();
-    if (!context) { active = undefined; return; }
-    initialized = id;
-    google("js", new Date());
-    google("consent", "default", {
-      analytics_storage: "granted",
-      ad_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
-    });
-    google("config", id, {
-      ...context,
-      send_page_view: false,
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false,
-      cookie_flags: "SameSite=Lax;Secure",
-      cookie_path: "/",
-    });
-    script = document.createElement("script");
-    script.async = true;
-    script.referrerPolicy = "no-referrer";
-    script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
-    script.addEventListener("load", () => { if (script) script.dataset.loaded = "true"; });
-    document.head.append(script);
-  }
-  pageView();
+    session = undefined;
+    lastPage = "";
+    lastLanguage = "";
+  } else pageView();
 }
 document.addEventListener("astro:page-load", pageView);
 document.addEventListener("click", event => {
   if (!active || !(event.target instanceof Element) || event.defaultPrevented) return;
-  const anchor = event.target.closest("a[href]");
-  const href = anchor?.getAttribute("href");
+  const href = event.target.closest("a[href]")?.getAttribute("href");
   if (!href) return;
   const action = contactEvent(href, location.origin);
   const context = fields();
-  if (action && context) send(action, context);
+  if (action && context) send([action], context);
 }, {capture:true});
