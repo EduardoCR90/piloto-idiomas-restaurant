@@ -1,3 +1,4 @@
+import { measurementIdPattern } from "./analytics";
 import {
   contentSchema,
   type Content,
@@ -138,6 +139,9 @@ export function createContentLoader(options: {
       ),
       presentation: config.assets,
       tenantKey: config.restaurantKey,
+      analyticsId: result.source === "sanity" && typeof record(raw).analyticsId === "string" &&
+        measurementIdPattern.test(record(raw).analyticsId as string)
+        ? record(raw).analyticsId as string : undefined,
     };
   }
   async function load(): Promise<ContentResult> {
